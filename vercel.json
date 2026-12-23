@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://school-server-ac1d.onrender.com/api/:path*"
+      "destination": "https://school-server-15oh.onrender.com/api/:path*"
     },
     {
       "source": "/(.*)",
