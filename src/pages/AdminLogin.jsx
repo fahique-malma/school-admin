@@ -42,8 +42,9 @@ export default function AdminLogin() {
       <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
         <div className="bg-[#17344E] px-6 py-8 text-center text-white">
           <img
-            src="/logo.jpg"
+            src="/logo.webp"
             alt="Stracey Logo"
+            decoding="async"
             className="w-16 h-16 mx-auto mb-3 rounded-xl object-cover shadow-md border-2 border-[#C9A66B]/40"
           />
           <h1 className="text-2xl font-bold font-sans">Admin Portal</h1>

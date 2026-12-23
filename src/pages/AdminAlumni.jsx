@@ -97,7 +97,11 @@ export default function AdminAlumni() {
       isActive: item.isActive === true,
     });
     setSelectedFile(null);
-    setPreviewUrl(item.hasImage ? resolveImageUrl(`/api/alumni/${item._id}/image`) : '');
+    setPreviewUrl(
+      item.hasImage
+        ? `${resolveImageUrl(`/api/alumni/${item._id}/image`)}?w=480&v=${new Date(item.updatedAt).getTime()}`
+        : ''
+    );
     setFormError('');
     setModalOpen(true);
   };
@@ -313,8 +317,10 @@ export default function AdminAlumni() {
                     <td className="py-3 px-4">
                       {item.hasImage ? (
                         <img
-                          src={`${resolveImageUrl(`/api/alumni/${item._id}/image`)}?t=${new Date(item.updatedAt).getTime()}`}
+                          src={`${resolveImageUrl(`/api/alumni/${item._id}/image`)}?w=160&v=${new Date(item.updatedAt).getTime()}`}
                           alt={item.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-11 h-11 object-cover rounded-lg bg-slate-100"
                         />
                       ) : (
@@ -553,8 +559,9 @@ export default function AdminAlumni() {
             <div className="h-48 bg-slate-100 relative flex items-center justify-center">
               {previewItem.hasImage ? (
                 <img
-                  src={resolveImageUrl(`/api/alumni/${previewItem._id}/image`)}
+                  src={`${resolveImageUrl(`/api/alumni/${previewItem._id}/image`)}?w=1200&v=${new Date(previewItem.updatedAt).getTime()}`}
                   alt={previewItem.name}
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               ) : (

@@ -111,8 +111,9 @@ export default function AdminLayout() {
         <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
           <Link to="/admin/dashboard" className="flex items-center gap-2.5">
             <img
-              src="/logo.jpg"
+              src="/logo.webp"
               alt="Stracey Logo"
+              decoding="async"
               className="w-8 h-8 rounded-lg object-cover bg-white"
             />
             <div>

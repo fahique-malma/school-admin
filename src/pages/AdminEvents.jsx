@@ -75,7 +75,11 @@ export default function AdminEvents() {
       isActive: item.isActive !== false,
     });
     setSelectedFile(null);
-    setPreviewUrl(item.hasImage ? resolveImageUrl(`/api/events/${item._id}/image`) : '');
+    setPreviewUrl(
+      item.hasImage
+        ? `${resolveImageUrl(`/api/events/${item._id}/image`)}?w=480&v=${new Date(item.updatedAt).getTime()}`
+        : ''
+    );
     setFormError('');
     setModalOpen(true);
   };
@@ -200,7 +204,13 @@ export default function AdminEvents() {
                   <td className="py-3 px-4 text-slate-500">{idx + 1}</td>
                   <td className="py-3 px-4">
                     {item.hasImage ? (
-                      <img src={`${resolveImageUrl(`/api/events/${item._id}/image`)}?t=${new Date(item.updatedAt).getTime()}`} alt={item.title} className="w-14 h-10 object-cover rounded-md" />
+                      <img
+                        src={`${resolveImageUrl(`/api/events/${item._id}/image`)}?w=240&v=${new Date(item.updatedAt).getTime()}`}
+                        alt={item.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-14 h-10 object-cover rounded-md"
+                      />
                     ) : (
                       <div className="w-14 h-10 rounded-md bg-slate-100 flex items-center justify-center text-[10px] text-slate-400">No Image</div>
                     )}

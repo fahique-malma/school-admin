@@ -20,6 +20,36 @@ const CATEGORIES = [
 ];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
+const galleryImageCache = new Map();
+const MAX_CACHED_GALLERY_IMAGES = 120;
+
+function loadGalleryImage(item) {
+  const stamp = item.updatedAt ? new Date(item.updatedAt).getTime() : '';
+  const params = new URLSearchParams({ w: '480' });
+  if (stamp) params.set('v', String(stamp));
+  const cacheKey = `${item._id}:${stamp}`;
+
+  if (!galleryImageCache.has(cacheKey)) {
+    const request = api
+      .get(`/gallery/${item._id}/image?${params.toString()}`, { responseType: 'blob' })
+      .then(({ data }) => URL.createObjectURL(data))
+      .catch((error) => {
+        galleryImageCache.delete(cacheKey);
+        throw error;
+      });
+    galleryImageCache.set(cacheKey, request);
+
+    if (galleryImageCache.size > MAX_CACHED_GALLERY_IMAGES) {
+      const oldestKey = galleryImageCache.keys().next().value;
+      const oldest = galleryImageCache.get(oldestKey);
+      galleryImageCache.delete(oldestKey);
+      oldest?.then((url) => URL.revokeObjectURL(url)).catch(() => {});
+    }
+  }
+
+  return galleryImageCache.get(cacheKey);
+}
+
 function AuthenticatedGalleryImage({ item }) {
   const [imageUrl, setImageUrl] = useState('');
   const [failed, setFailed] = useState(false);
@@ -27,20 +57,14 @@ function AuthenticatedGalleryImage({ item }) {
 
   useEffect(() => {
     let active = true;
-    let objectUrl = '';
     let observer;
     setImageUrl('');
     setFailed(false);
 
     const fetchImage = async () => {
       try {
-        const cacheKey = item.updatedAt ? `?t=${new Date(item.updatedAt).getTime()}` : '';
-        const { data } = await api.get(`/gallery/${item._id}/image${cacheKey}`, {
-          responseType: 'blob',
-        });
-        if (!active) return;
-        objectUrl = URL.createObjectURL(data);
-        setImageUrl(objectUrl);
+        const url = await loadGalleryImage(item);
+        if (active) setImageUrl(url);
       } catch {
         if (active) setFailed(true);
       }
@@ -53,7 +77,7 @@ function AuthenticatedGalleryImage({ item }) {
           observer.disconnect();
           fetchImage();
         }
-      }, { rootMargin: '100px' });
+      }, { rootMargin: '300px' });
       observer.observe(node);
     } else {
       fetchImage();
@@ -62,9 +86,8 @@ function AuthenticatedGalleryImage({ item }) {
     return () => {
       active = false;
       observer?.disconnect();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [item._id, item.updatedAt]);
+  }, [item]);
 
   return (
     <div ref={imageRef} className="absolute inset-0">
@@ -72,6 +95,7 @@ function AuthenticatedGalleryImage({ item }) {
         <img
           src={imageUrl}
           alt={item.title}
+          decoding="async"
           className="w-full h-full object-cover"
           onError={() => {
             setImageUrl('');

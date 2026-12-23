@@ -100,7 +100,11 @@ export default function AdminAchievements({ category = 'academic' }) {
       isActive: item.isActive === true,
     });
     setSelectedFile(null);
-    setPreviewUrl(item.hasImage ? resolveImageUrl(`/api/achievements/${item._id}/image`) : '');
+    setPreviewUrl(
+      item.hasImage
+        ? `${resolveImageUrl(`/api/achievements/${item._id}/image`)}?w=480&v=${new Date(item.updatedAt).getTime()}`
+        : ''
+    );
     setFormError('');
     setModalOpen(true);
   };
@@ -298,8 +302,10 @@ export default function AdminAchievements({ category = 'academic' }) {
                     <td className="py-3 px-4">
                       {item.hasImage ? (
                         <img
-                          src={`${resolveImageUrl(`/api/achievements/${item._id}/image`)}?t=${new Date(item.updatedAt).getTime()}`}
+                          src={`${resolveImageUrl(`/api/achievements/${item._id}/image`)}?w=240&v=${new Date(item.updatedAt).getTime()}`}
                           alt={item.title}
+                          loading="lazy"
+                          decoding="async"
                           className="w-14 h-10 object-cover rounded-md bg-slate-100"
                         />
                       ) : (

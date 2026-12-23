@@ -143,7 +143,11 @@ export default function AdminStaff() {
       isActive: item.isActive !== false,
     });
     setSelectedFile(null);
-    setPreviewUrl(item.hasImage ? `/api/staff/${item._id}/image` : '');
+    setPreviewUrl(
+      item.hasImage
+        ? `/api/staff/${item._id}/image?w=480&v=${new Date(item.updatedAt).getTime()}`
+        : ''
+    );
     setFormError('');
     setModalOpen(true);
   };
