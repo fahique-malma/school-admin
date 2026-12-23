@@ -25,7 +25,13 @@ export default function AdminLogin() {
         navigate(from, { replace: true });
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Invalid credentials. Please try again.');
+      setError(
+        err.code === 'ECONNABORTED'
+          ? 'The server is taking too long to respond. Please try again.'
+          : !err.response
+            ? 'Unable to reach the server. Check your connection and try again.'
+            : err.response.data?.message || 'Sign-in failed. Please try again.'
+      );
     } finally {
       setLoading(false);
     }

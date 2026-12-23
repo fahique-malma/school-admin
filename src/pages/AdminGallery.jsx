@@ -1,12 +1,120 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, Loader2, X, Edit2, Eye, EyeOff, UploadCloud, CheckCircle2, AlertCircle } from 'lucide-react';
 import api from '../services/api';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { resolveImageUrl } from '../components/ImageUploadField';
 
-const CATEGORIES = ['Campus', 'Academics', 'Sports', 'Cultural', 'Events'];
-const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+const CATEGORIES = [
+  'Campus',
+  'Academics',
+  'Sports',
+  'Cultural',
+  'Events',
+  'Memories Down the Lane',
+  'Chemistry Lab',
+  'Computer Lab',
+  'Physics Lab',
+  'Nursery',
+  'Primary',
+  'High School',
+  'Pre University',
+];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+
+function AuthenticatedGalleryImage({ item }) {
+  const [imageUrl, setImageUrl] = useState('');
+  const [failed, setFailed] = useState(false);
+  const imageRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl = '';
+    let observer;
+    setImageUrl('');
+    setFailed(false);
+
+    const fetchImage = async () => {
+      try {
+        const cacheKey = item.updatedAt ? `?t=${new Date(item.updatedAt).getTime()}` : '';
+        const { data } = await api.get(`/gallery/${item._id}/image${cacheKey}`, {
+          responseType: 'blob',
+        });
+        if (!active) return;
+        objectUrl = URL.createObjectURL(data);
+        setImageUrl(objectUrl);
+      } catch {
+        if (active) setFailed(true);
+      }
+    };
+
+    const node = imageRef.current;
+    if (node && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          observer.disconnect();
+          fetchImage();
+        }
+      }, { rootMargin: '100px' });
+      observer.observe(node);
+    } else {
+      fetchImage();
+    }
+
+    return () => {
+      active = false;
+      observer?.disconnect();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [item._id, item.updatedAt]);
+
+  return (
+    <div ref={imageRef} className="absolute inset-0">
+      {imageUrl ? (
+        <img
+          src={imageUrl}
+          alt={item.title}
+          className="w-full h-full object-cover"
+          onError={() => {
+            setImageUrl('');
+            setFailed(true);
+          }}
+        />
+      ) : failed ? (
+        <div className="flex h-full items-center justify-center text-xs text-slate-500" role="img" aria-label="Image unavailable">
+          Image unavailable
+        </div>
+      ) : (
+        <div className="flex h-full items-center justify-center" role="status" aria-label="Loading image">
+          <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function UploadPreview({ preview }) {
+  const [unavailable, setUnavailable] = useState(false);
+
+  return (
+    <div className="relative rounded-lg overflow-hidden border border-slate-200 aspect-square bg-slate-100">
+      {unavailable ? (
+        <div className="flex h-full flex-col items-center justify-center gap-1 p-2 text-center text-xs text-slate-600">
+          <span className="break-all">{preview.name}</span>
+          <span>Preview after upload</span>
+        </div>
+      ) : (
+        <img
+          src={preview.url}
+          alt={preview.name}
+          className="w-full h-full object-cover"
+          onError={() => setUnavailable(true)}
+        />
+      )}
+      <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] px-1.5 py-0.5 truncate">
+        {preview.size} KB
+      </span>
+    </div>
+  );
+}
 
 const INITIAL_FORM = {
   title: '',
@@ -87,10 +195,6 @@ export default function AdminGallery() {
 
     const validFiles = [];
     for (const file of files) {
-      if (!ALLOWED_TYPES.includes(file.type)) {
-        setFormError(`"${file.name}" is not supported. Please select JPG, JPEG, PNG, or WEBP images.`);
-        return;
-      }
       if (file.size > MAX_FILE_SIZE) {
         setFormError(`"${file.name}" exceeds the 10 MB size limit.`);
         return;
@@ -254,12 +358,7 @@ export default function AdminGallery() {
           {items.map((item) => (
             <div key={item._id} className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs flex flex-col">
               <div className="h-44 bg-slate-100 relative">
-                <img
-                  src={`${resolveImageUrl(item.imageUrl || `/api/gallery/${item._id}/image`)}?t=${new Date(item.updatedAt).getTime()}`}
-                  alt={item.title}
-                  className="w-full h-full object-cover"
-                  loading="lazy"
-                />
+                <AuthenticatedGalleryImage item={item} />
                 <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-white/90 text-slate-800">
                   {item.category}
                 </span>
@@ -352,7 +451,7 @@ export default function AdminGallery() {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  {editingItem ? 'Replace Image (optional)' : 'Image File(s) * (JPG, PNG, WEBP up to 10MB)'}
+                  {editingItem ? 'Replace Image (optional)' : 'Image File(s) * (Any image format, up to 10MB; converted to WebP)'}
                 </label>
                 <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-lg p-4 cursor-pointer hover:border-[#234E78] transition-colors bg-slate-50">
                   <UploadCloud className="w-6 h-6 text-slate-400 mb-1" />
@@ -361,7 +460,7 @@ export default function AdminGallery() {
                   </span>
                   <input
                     type="file"
-                    accept="image/jpeg,image/jpg,image/png,image/webp"
+                    accept="image/*,.heic,.heif,.tif,.tiff,.bmp,.avif,.svg"
                     multiple={!editingItem}
                     onChange={handleFileChange}
                     className="hidden"
@@ -370,13 +469,8 @@ export default function AdminGallery() {
 
                 {previews.length > 0 && (
                   <div className="grid grid-cols-3 gap-2 mt-3">
-                    {previews.map((p, idx) => (
-                      <div key={idx} className="relative rounded-lg overflow-hidden border border-slate-200 aspect-square bg-slate-100">
-                        <img src={p.url} alt={p.name} className="w-full h-full object-cover" />
-                        <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] px-1.5 py-0.5 truncate">
-                          {p.size} KB
-                        </span>
-                      </div>
+                    {previews.map((preview) => (
+                      <UploadPreview key={preview.url} preview={preview} />
                     ))}
                   </div>
                 )}
