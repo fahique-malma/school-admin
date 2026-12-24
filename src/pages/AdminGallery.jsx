@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Plus, Trash2, Loader2, X, Edit2, Eye, EyeOff, UploadCloud, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Plus, Trash2, Loader2, X, Edit2, Eye, EyeOff, UploadCloud, CheckCircle2, AlertCircle, Star } from 'lucide-react';
 import api from '../services/api';
 import ConfirmDialog from '../components/ConfirmDialog';
 
@@ -145,6 +145,7 @@ const INITIAL_FORM = {
   description: '',
   category: 'Campus',
   isPublished: true,
+  isFeatured: false,
 };
 
 export default function AdminGallery() {
@@ -203,6 +204,7 @@ export default function AdminGallery() {
       description: item.description || '',
       category: item.category || 'Campus',
       isPublished: item.isPublished !== false,
+      isFeatured: Boolean(item.isFeatured),
     });
     setSelectedFiles([]);
     setPreviews([]);
@@ -256,6 +258,7 @@ export default function AdminGallery() {
       formData.append('description', form.description.trim());
       formData.append('category', form.category);
       formData.append('isPublished', String(form.isPublished));
+      formData.append('isFeatured', String(form.isFeatured));
 
       const uploadConfig = {
         timeout: 120000, // 120s timeout for binary image uploads
@@ -395,6 +398,11 @@ export default function AdminGallery() {
                 >
                   {item.isPublished ? 'Published' : 'Draft'}
                 </span>
+                {item.isFeatured && (
+                  <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-[#C9A66B] text-[#17344E] shadow-sm">
+                    <Star className="w-3 h-3 fill-current" /> Featured
+                  </span>
+                )}
               </div>
               <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                 <div>
@@ -499,6 +507,24 @@ export default function AdminGallery() {
                   </div>
                 )}
               </div>
+
+              <label className="flex items-start gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer hover:border-[#C9A66B] transition-colors">
+                <input
+                  type="checkbox"
+                  checked={form.isFeatured}
+                  onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })}
+                  className="mt-0.5 rounded border-slate-300 accent-[#234E78]"
+                />
+                <span className="space-y-0.5">
+                  <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+                    <Star className={`w-4 h-4 ${form.isFeatured ? 'fill-[#C9A66B] text-[#C9A66B]' : 'text-slate-400'}`} />
+                    Feature on homepage
+                  </span>
+                  <span className="block text-xs text-slate-500">
+                    Shows in the &quot;Life in Pictures&quot; section on the user website. Max 9 featured photos.
+                  </span>
+                </span>
+              </label>
 
               <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                 <input
